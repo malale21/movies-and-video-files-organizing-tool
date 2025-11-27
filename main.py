@@ -9,6 +9,7 @@ import logging
 import colorama
 from colorama import Fore, Style
 from vorganize import prepare_lists, move_series, move_items, handle_inter
+from vorganize.core import script_dir, movies_json, shows_json, other_videos_json
 
 # Custom logging formatter
 class CustomFormatter(logging.Formatter):
@@ -39,8 +40,8 @@ class CustomHelpFormatter(argparse.RawDescriptionHelpFormatter):
             prefix = f"{Fore.CYAN}Usage:{Style.RESET_ALL} "
         return super().add_usage(usage, actions, groups, prefix)
 
-def main(path, dest_dir, interactive, script_dir="/home/malale/.local/movies_script/"):
-    path = Path(path)
+def main(path, dest_dir, interactive, script_dir=script_dir):
+    path = Path(path)  
     dest_dir = Path(dest_dir)
     series_dict = defaultdict(lambda: defaultdict(list))
     movies = []
@@ -56,10 +57,10 @@ def main(path, dest_dir, interactive, script_dir="/home/malale/.local/movies_scr
     movie_pattern2 = re.compile(r'^[\w\s\-\.]+?\.\d{4}\.?(?:720p|1080p)?\.?(?:BluRay|WEBRip|WEB-DL|BrRip)?\.?(?:x264|x265|HEVC|AAC)?\.?(?:6CH|DDP5\.1|10bit)?\.?(?:[\w\-\.\[\]]+)?\.(?:mkv|mp4)$')
     movie_pattern3 = re.compile(r'^[\w\s\-\.]+_\d{4}_[\w\-\.]+?\.(?:mkv|mp4)$')
     
-    # JSON file paths
-    movies_json = str(Path(script_dir) / "movies.json")
-    shows_json = str(Path(script_dir) / "shows.json")
-    other_videos_json = str(Path(script_dir) / "other_videos.json")
+    # # JSON file paths
+    # movies_json = str(Path(script_dir) / "movies.json")
+    # shows_json = str(Path(script_dir) / "shows.json")
+    # other_videos_json = str(Path(script_dir) / "other_videos.json")
     
     # Category mapping
     category_map = {

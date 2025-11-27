@@ -1,9 +1,17 @@
 import logging
-import re
+import re, os
 from pathlib import Path
 
 common_subtitle_exts = ["srt", "sub", "idx", "ssa", "ass", "vtt", "smi", "sami", "stl"]
 logger = logging.getLogger(__name__)
+
+# Script dir 
+script_dir = Path(os.path.expanduser("~")) / ".local" / "movies_script"
+
+# JSON file paths
+movies_json = str(Path(script_dir) / "movies.json")
+shows_json = str(Path(script_dir) / "shows.json")
+other_videos_json = str(Path(script_dir) / "other_videos.json")
 
 
 def find_subtitle(filename, path, common_subtitle_exts=common_subtitle_exts):

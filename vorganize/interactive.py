@@ -6,7 +6,7 @@ from collections import defaultdict
 from .core import extract_series_title, find_subtitle
 from .storage import store_as_json
 from .organize import move_series, move_items
-from .core import find_subtitle
+from .core import find_subtitle, movies_json, shows_json, other_videos_json
 from tqdm import tqdm
 
 """_summary_:
@@ -78,15 +78,15 @@ def handle_inter(source, videos, dest_dict, series_pattern, common_subtitle_exts
                 if series_title:
                     series_title = series_title.replace('.', ' ')
                     user_series_dict[series_title][season_number].append((video_file, subtitle_file))
-                    store_as_json("s", (series_title, season_number, video_file), dest_dict["s"].parent / "shows.json")
+                    store_as_json("s", (series_title, season_number, video_file), shows_json)
                 else:
                     logger.warning(f"Could not extract series title from {video_file}. Skipping.", extra={"indent": 4})
             elif category == "m":
                 user_movie_list.append((video_file, subtitle_file))
-                store_as_json("m", video_file, dest_dict["m"].parent / "movies.json")
+                store_as_json("m", video_file, movies_json)
             else:
                 user_vid_list.append((video_file, subtitle_file))
-                store_as_json("o", video_file, dest_dict["o"].parent / "other_videos.json")
+                store_as_json("o", video_file, other_videos_json)
 
     except KeyboardInterrupt:
         logger.warning("Keyboard interrupt detected. Saving progress and exiting.", extra={"indent": 0})
