@@ -2,7 +2,19 @@ import logging
 import re, os
 from pathlib import Path
 
+
+# File patterns and subtitle extensions
+video_ext = ['mp4', 'avi', 'mkv', 'mov', 'wmv']
 common_subtitle_exts = ["srt", "sub", "idx", "ssa", "ass", "vtt", "smi", "sami", "stl"]
+
+# Video file patterns
+series_pattern = re.compile(r"(?i)(?:S|Season\s*)(\d{1,2})(?:E|Episode\s*|\.|-|x)\d{1,2}", re.IGNORECASE)    
+series_pattern2 = re.compile(r'.+ S\d{2} E\d{2}\s+@Series_index_x\.mkv', re.IGNORECASE)
+movie_pattern = re.compile(r".*\(\d{4}\).*", re.IGNORECASE)
+movie_pattern2 = re.compile(r'^[\w\s\-\.]+?\.\d{4}\.?(?:720p|1080p)?\.?(?:BluRay|WEBRip|WEB-DL|BrRip)?\.?(?:x264|x265|HEVC|AAC)?\.?(?:6CH|DDP5\.1|10bit)?\.?(?:[\w\-\.\[\]]+)?\.(?:mkv|mp4)$')
+movie_pattern3 = re.compile(r'^[\w\s\-\.]+_\d{4}_[\w\-\.]+?\.(?:mkv|mp4)$')
+    
+
 logger = logging.getLogger(__name__)
 
 # Script dir 

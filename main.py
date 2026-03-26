@@ -9,7 +9,9 @@ import logging
 import colorama
 from colorama import Fore, Style
 from vorganize import prepare_lists, move_series, move_items, handle_inter
-from vorganize.core import script_dir, movies_json, shows_json, other_videos_json
+from vorganize.core import script_dir, movies_json, shows_json, other_videos_json, common_subtitle_exts, video_ext
+#import video file patterns from core
+from vorganize.core import series_pattern, movie_pattern, movie_pattern2, movie_pattern3, series_pattern2
 
 # Custom logging formatter
 class CustomFormatter(logging.Formatter):
@@ -47,26 +49,11 @@ def main(path, dest_dir, interactive, script_dir=script_dir):
     movies = []
     other_videos = []
     
-    # File patterns and subtitle extensions
-    video_ext = ['mp4', 'avi', 'mkv', 'mov', 'wmv']
-    common_subtitle_exts = ["srt", "sub", "idx", "ssa", "ass", "vtt", "smi", "sami", "stl"]
-    #series_pattern = re.compile(r"^(?P<title>.+?)\s*(?:S|Season\s*)(\d{1,2})(?:E|Episode\s*|\.|-|x)\d{1,2}", re.IGNORECASE)
-    series_pattern = re.compile(r"(?i)(?:S|Season\s*)(\d{1,2})(?:E|Episode\s*|\.|-|x)\d{1,2}", re.IGNORECASE)
-    series_pattern2 = re.compile(r'.+ S\d{2} E\d{2}\s+@Series_index_x\.mkv', re.IGNORECASE)
-    movie_pattern = re.compile(r".*\(\d{4}\).*", re.IGNORECASE)
-    movie_pattern2 = re.compile(r'^[\w\s\-\.]+?\.\d{4}\.?(?:720p|1080p)?\.?(?:BluRay|WEBRip|WEB-DL|BrRip)?\.?(?:x264|x265|HEVC|AAC)?\.?(?:6CH|DDP5\.1|10bit)?\.?(?:[\w\-\.\[\]]+)?\.(?:mkv|mp4)$')
-    movie_pattern3 = re.compile(r'^[\w\s\-\.]+_\d{4}_[\w\-\.]+?\.(?:mkv|mp4)$')
-    
-    # # JSON file paths
-    # movies_json = str(Path(script_dir) / "movies.json")
-    # shows_json = str(Path(script_dir) / "shows.json")
-    # other_videos_json = str(Path(script_dir) / "other_videos.json")
-    
     # Category mapping
     category_map = {
-        "s": dest_dir / "shows",
+        "s": dest_dir / "Shows",
         "m": dest_dir / "Movies",
-        "o": dest_dir / "other_videos"
+        "o": dest_dir / "Other_videos"
     }
     
     # Create destination directories
@@ -128,10 +115,10 @@ if __name__ == "__main__":
         },
         {
             'flags': ['-d', '--dest'],
-            'required': True,
+            'default': str(Path.home() / "Videos"),
             'metavar': 'DIR',
             'type': valid_dir,
-            'help': 'Destination directory to organize files into 📁'
+            'help': 'Destination directory to organize files into. Default is /home/user/Videos 📁'
         },
         {
             'flags': ['-i', '--interactive'],
