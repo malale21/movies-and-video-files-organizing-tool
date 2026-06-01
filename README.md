@@ -32,15 +32,11 @@ Displays progress bars using tqdm for:
 Interactive file processing.
 Moving TV show episodes and subtitles.
 
-
-
-
 ## Robust Error Handling:
 
 Skips files that already exist in the destination to avoid overwrites.
 Handles KeyboardInterrupt (Ctrl+C) gracefully, saving progress (JSON files and moved files).
 Logs errors (e.g., missing files, failed moves) with detailed messages.
-
 
 ## JSON Metadata Storage:
 
@@ -53,17 +49,13 @@ Supports resuming by skipping already processed files.
         "Black Bird",
         "Desperate Housewives",
         "Extracurricular",
-        "FOREVER 2025",
+        "FOREVER",
         "Freaks and Geeks",
         "Mercy For None",
         "Mr Robot",
-        "Mr Robot - Season 4",
         "Severance",
         "Squid Game",
-        "Squid Game - Season 3",
         "Weak Hero Class 1",
-        "Weak Hero Class 1 - Season 2",
-        "[KDL]"
     ]
 }
 ```
@@ -115,15 +107,15 @@ mkdir -p ~/.local/movies_script
 
 ## Verify Directory Structure:Ensure the vorganize directory contains:
 ```bash
-vorganize/
-├── __init__.py
-├── core.py
-├── organize.py
-├── storage.py
-├── interactive.py
 ├── main.py
-```
+vorganize/
+  ├── __init__.py
+  ├── core.py
+  ├── organize.py
+  ├── storage.py
+  ├── interactive.py
 
+```
 
 ## Usage
 ## Run Vorganize from the command line to organize video files from a source directory to a destination directory.
@@ -131,7 +123,6 @@ vorganize/
 ## Command
 ```bash
 python vorganize/main.py -s <source_dir> -d <dest_dir> [-i]
-
 
 -s, --source: Source directory containing video files (required).
 -d, --dest: Destination directory for organized files (required).

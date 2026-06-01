@@ -3,10 +3,10 @@ import shutil
 import sys
 import time
 from pathlib import Path
-
 from tqdm import tqdm
 
-from .core import extract_series_title, find_subtitle
+from vorganize.core import series_pattern, movie_pattern, movie_pattern2, movie_pattern3, series_pattern2, extract_series_title, common_subtitle_exts
+from .core import extract_series_title, find_subtitle, parse_movie_filename, movies_json, other_videos_json, shows_json
 from .storage import store_as_json
 
 logger = logging.getLogger(__name__)
@@ -17,16 +17,7 @@ def prepare_lists(
     path,
     series_dict,
     movies,
-    other_videos,
-    series_pattern,
-    movie_pattern,
-    movie_pattern2,
-    movie_pattern3,
-    common_subtitle_exts,
-    shows_json,
-    movies_json,
-    other_videos_json,
-    series_pattern2,
+    other_videos
 ):
     """Sort video files into series, movies, or other videos, with subtitles."""
     subtitle_file = find_subtitle(filename, path, common_subtitle_exts)
@@ -40,23 +31,28 @@ def prepare_lists(
         if series_title:
             series_title = series_title.replace(".", " ")
             series_dict[series_title][season_number].append((filename, subtitle_file))
-            store_as_json("s", (series_title, season_number, filename), shows_json)
+            store_as_json("s", (series_title, season_number, filename), shows_json, path=path)
     elif series_pattern2.search(filename):
         series_title, season_number = extract_series_title(filename, series_pattern2)
         if series_title:
             series_title = series_title.replace(".", " ")
             series_dict[series_title][season_number].append((filename, subtitle_file))
-            store_as_json("s", (series_title, season_number, filename), shows_json)
+            store_as_json("s", (series_title, season_number, filename), shows_json, path=path)
 
     elif any(
         pat.search(filename) for pat in [movie_pattern, movie_pattern2, movie_pattern3]
     ):
-        movies.append((filename, subtitle_file))
-        store_as_json("m", filename, movies_json)
+        movie_info = parse_movie_filename(filename, path)
+        movies[filename] = movie_info
+        store_as_json("m", movie_info, movies_json, path=path)
     else:
         other_videos.append((filename, subtitle_file))
-        store_as_json("o", filename, other_videos_json)
+        store_as_json("o", filename, other_videos_json, path=path)
 
+
+#################################
+#  Moving files with progress bars and error handling
+################################
 
 def move_series(series_dict, path, dest_dir):
     """Move series episodes and subtitles to destination directories with a progress bar."""
@@ -111,7 +107,6 @@ def move_series(series_dict, path, dest_dir):
                         else:
                             shutil.move(source, dest)
                             moved_episodes.append(video_file)
-                            time.sleep(0.5)
                             total_episodes += 1
                     except (OSError, shutil.Error) as e:
                         errors += 1
@@ -174,6 +169,48 @@ def move_series(series_dict, path, dest_dir):
         sys.exit(0)
 
 
+
+
+def move_movies(movies, source_dir, dest_dir):
+    dest_dir = Path(dest_dir)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    
+    moved_items, moved_subs, skipped, errors = [], [], 0, 0
+    
+    for filename, info in movies.items():
+        sub_file = info.get('subtitle', None) if isinstance(info, dict) else None
+        source = Path(source_dir) / filename
+        dest = dest_dir / filename
+        try:
+            # Uncomment the next line to actually move the file during testing
+            shutil.move(source, dest)
+            moved_items.append(filename)
+        except Exception as e:
+            logger.error(f"Error moving {filename}: {e}")
+            errors += 1
+
+        if sub_file:
+            source_sub = Path(source_dir) / sub_file
+            dest_sub = dest_dir / sub_file
+            try:
+                shutil.move(source_sub, dest_sub)
+                moved_subs.append(sub_file)
+            except Exception as e:
+                logger.error(f"Error moving subtitle {sub_file}: {e}")
+                errors += 1
+    if moved_items or moved_subs:
+        logger.critical(
+            f"Moved {len(moved_items)} Movies, {len(moved_subs)} subtitles to {dest_dir.name}",
+            extra={"indent": 0},
+            )
+    if skipped > 0:
+        logger.warning(
+            f"Skipped {skipped} Movies (already exist)", extra={"indent": 0}
+        )
+    if errors > 0:
+        logger.error(f"Encountered {errors} errors", extra={"indent": 0})
+
+
 def move_items(items, path, dest_dir, item_type="videos"):
     """Move items (movies or other videos) and subtitles to destination directory."""
     dest_dir = Path(dest_dir)
@@ -182,7 +219,10 @@ def move_items(items, path, dest_dir, item_type="videos"):
     logger.info(f"Processing {item_type}", extra={"indent": 0})
 
     moved_items, moved_subtitles, skipped, errors = [], [], 0, 0
-    for item, subtitle_file in items:
+    for data in items:
+        item = data['filename'] if isinstance(data, dict) else data[0]
+        subtitle = data['subtitle'] if isinstance(data, dict) else data[1]
+        
         source = path / item
         dest = dest_dir / item
         try:
@@ -200,24 +240,25 @@ def move_items(items, path, dest_dir, item_type="videos"):
                 f"{item_type[:-1]} move failed: {item} ({e})", extra={"indent": 2}
             )
 
-        if subtitle_file:
-            source_sub = path / subtitle_file
-            dest_sub = dest_dir / subtitle_file
+        #subtitle = items.get('subtitle')
+        if subtitle:
+            source_sub = path / subtitle
+            dest_sub = dest_dir / subtitle
             try:
                 if dest_sub.exists():
                     skipped += 1
                 elif not source_sub.exists():
                     errors += 1
                     logger.error(
-                        f"Subtitle missing: {subtitle_file}", extra={"indent": 2}
+                        f"Subtitle missing: {subtitle}", extra={"indent": 2}
                     )
                 else:
                     shutil.move(source_sub, dest_sub)
-                    moved_subtitles.append(subtitle_file)
+                    moved_subtitles.append(subtitle)
             except (OSError, shutil.Error) as e:
                 errors += 1
                 logger.error(
-                    f"Subtitle move failed: {subtitle_file} ({e})", extra={"indent": 2}
+                    f"Subtitle move failed: {subtitle} ({e})", extra={"indent": 2}
                 )
 
     if moved_items or moved_subtitles:

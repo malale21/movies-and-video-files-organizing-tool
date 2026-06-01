@@ -9,31 +9,49 @@ It handles the creation of directories, checks for existing files, and appends n
 """
 
 logger = logging.getLogger(__name__)
-
-def store_as_json(video_type, data, json_file):
+        
+def store_as_json(video_type, data, json_file, path=None):
     """Store video metadata in JSON files."""
     file_type = {"s": "shows", "m": "movies", "o": "videos"}[video_type]
     json_path = Path(json_file)
-    json_data = {file_type: [], f"{file_type}_subtitles": []}
+    
+    # 1. Load existing data or initialize if file doesn't exist
     if json_path.exists():
         with open(json_path, "r") as f:
-            json_data = json.load(f)
-        if file_type not in json_data:
-            json_data[file_type] = []
-        if f"{file_type}_subtitles" not in json_data:
-            json_data[f"{file_type}_subtitles"] = []
-        if file_type == "shows" and isinstance(json_data[file_type], dict):
-            json_data[file_type] = sorted(json_data[file_type].keys())
+            try:
+                json_data = json.load(f)
+            except json.JSONDecodeError:
+                json_data = {}
+    else:
+        json_data = {}
 
-    item_to_add = data[0] if video_type == "s" else data
-    if item_to_add not in json_data[file_type]:
-        json_data[file_type].append(item_to_add)
-        json_data[file_type].sort()
+    # 2. Ensure the specific category key exists
+    if file_type not in json_data:
+        # Movies use a dict for {filename: {info}}, others use a list
+        json_data[file_type] = {} if video_type == "m" else []
 
-    subtitle_file = data[2] if video_type == "s" else find_subtitle(data, json_path.parent)
-    if subtitle_file and subtitle_file not in json_data[f"{file_type}_subtitles"]:
-        json_data[f"{file_type}_subtitles"].append(subtitle_file)
-        json_data[f"{file_type}_subtitles"].sort()
+    # 3. Add the data based on type
+    if video_type == "s":
+        item_to_add = data[0]
+        if item_to_add not in json_data[file_type]:
+            json_data[file_type].append(item_to_add)
+            json_data[file_type].sort()
 
+    elif video_type == "m":
+        movie_key = data['filename']
+        # Check if the movie already exists in the JSON, if not add it
+        if movie_key not in json_data[file_type]:
+             json_data[file_type][movie_key] = data
+        
+        # If it exists, we could update it or keep the existing one. Here we choose to keep the existing one, but you could implement logic to update it if needed.
+        # For example, if you want to update the existing entry with new data, you could do:
+        # else:
+        #     json_data[file_type][movie_key].update(data)  # This would update the existing entry with any new fields from data, but be cautious as it may overwrite existing information.
+    else: # "o" for other videos
+        if data not in json_data[file_type]:
+            json_data[file_type].append(data)
+            json_data[file_type].sort()
+
+    # 4. Save the updated structure
     with open(json_path, "w") as f:
-        json.dump(json_data, f, indent=4)
+        json.dump(json_data, f, indent=4, sort_keys=True)
